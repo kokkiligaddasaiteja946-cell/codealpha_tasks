@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HackerAI Phishing Defense Module</title>
+    <style>
+        :root {
+            --primary: #00ff88;
+            --danger: #ff4444;
+            --warning: #ffaa00;
+            --dark: #0f0f23;
+            --darker: #1a1a2e;
+            --light: #e0e0e0;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', system-ui, sans-serif; 
+            background: linear-gradient(135deg, var(--dark) 0%, var(--darker) 100%); 
+            color: var(--light);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .header { 
+            text-align: center; 
+            padding: 50px 20px; 
+            background: rgba(0,255,136,0.1);
+            border-radius: 20px;
+            margin-bottom: 40px;
+            backdrop-filter: blur(20px);
+        }
+        h1 { 
+            font-size: 3.5em; 
+            background: linear-gradient(45deg, var(--primary), #00cc66); 
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        .section { 
+            background: rgba(255,255,255,0.05); 
+            border-radius: 20px; 
+            padding: 40px; 
+            margin: 40px 0; 
+            backdrop-filter: blur(15px); 
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: transform 0.3s;
+        }
+        .section:hover { transform: translateY(-5px); }
+        h2 { color: var(--primary); font-size: 2.2em; margin-bottom: 25px; }
+        .warning { 
+            background: linear-gradient(45deg, var(--danger), #ff6666); 
+            color: white; 
+            padding: 25px; 
+            border-radius: 15px; 
+            margin: 25px 0; 
+            border-left: 6px solid #ff0000;
+        }
+        .tip { 
+            background: linear-gradient(45deg, var(--warning), #ffcc44); 
+            color: #000; 
+            padding: 20px; 
+            border-radius: 15px; 
+            margin: 20px 0; 
+            font-weight: bold;
+        }
+        .phishing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 25px; margin: 30px 0; }
+        .email-card { 
+            background: #1e1e2e; 
+            border-radius: 15px; 
+            padding: 25px; 
+            border-left: 6px solid var(--danger);
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+        .email-card.legit { border-left-color: var(--primary); }
+        .email-card:hover { transform: scale(1.02); box-shadow: 0 15px 40px rgba(255,68,68,0.3); }
+        .email-card.legit:hover { box-shadow: 0 15px 40px rgba(0,255,136,0.3); }
+        .url-badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 15px 0; }
+        .badge { padding: 5px 12px; border-radius: 20px; font-size: 0.85em; font-weight: bold; }
+        .badge.red { background: rgba(255,68,68,0.2); color: var(--danger); }
+        .badge.green { background: rgba(0,255,136,0.2); color: var(--primary); }
+        .quiz-container { 
+            background: rgba(0,255,136,0.1); 
+            border: 3px solid var(--primary); 
+            border-radius: 20px; 
+            padding: 30px; 
+            margin: 30px 0;
+        }
+        .quiz-question { margin-bottom: 25px; }
+        .quiz-options { display: flex; flex-direction: column; gap: 12px; margin: 20px 0; }
+        .quiz-option { 
+            padding: 15px 20px; 
+            background: rgba(255,255,255,0.1); 
+            border-radius: 12px; 
+            cursor: pointer; 
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+        .quiz-option:hover { background: var(--primary); color: #000; transform: translateX(10px); }
+        .quiz-option.correct { background: var(--primary); color: #000; border-color: #00cc66; }
+        .quiz-option.incorrect { background: var(--danger); color: white; border-color: #ff0000; }
+        .score-display { text-align: center; font-size: 2em; font-weight: bold; margin: 20px 0; }
+        .progress-bar { 
+            width: 100%; 
+            height: 10px; 
+            background: rgba(255,255,255,0.2); 
+            border-radius: 10px; 
+            overflow: hidden; 
+            margin: 20px 0;
+        }
+        .progress-fill { 
+            height: 100%; 
+            background: linear-gradient(90deg, var(--primary), #00cc66); 
+            width: 0%; 
+            transition: width 0.5s;
+        }
+        button { 
+            background: var(--primary); 
+            color: #000; 
+            border: none; 
+            padding: 15px 30px; 
+            border-radius: 50px; 
+            font-size: 1.1em; 
+            font-weight: bold; 
+            cursor: pointer; 
+            transition: all 0.3s;
+            margin: 10px;
+        }
+        button:hover { transform: scale(1.05); box-shadow: 0 10px 25px rgba(0,255,136,0.4); }
+        .hidden { display: none; }
+        @media (max-width: 768px) { h1 { font-size: 2.5em; } .phishing-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ Phishing Defense</h1>
+            <p class="subtitle">Recognize • Resist • Report | Pentest Awareness Training</p>
+        </div>
+
+        <!-- SECTION 1: Phishing Overview -->
+        <div class="section">
+            <h2>🎯 What is Phishing?</h2>
+            <p><strong>Phishing</strong> is social engineering where attackers impersonate trusted entities to steal credentials, install malware, or gain network access. 95% of breaches start with phishing.</p>
+            <div class="warning">
+                <strong>Real-World Impact:</strong> 
+                <ul style="margin-top: 10px;">
+                    <li>✅ <strong>Colonial Pipeline (2021):</strong> $4.4M ransomware via phishing</li>
+                    <li>✅ <strong>Ubiquiti Networks (2021):</strong> $46M stolen through fake invoice emails</li>
+                    <li>✅ <strong>Microsoft 365:</strong> 300% increase in phishing attempts (2024)</li>
+                </ul>
+            </div>
+        </div>
+        <div class="section">
+            <h2>📧 Email Phishing Red Flags</h2>
+            <div class="phishing-grid">
+                <div class="email-card phishing" onclick="toggleAnalysis(this)">
+                    <div class="url-badges">
+                        <span class="badge red">Suspicious Sender</span>
+                        <span class="badge red">Urgent Language</span>
+                        <span class="badge red">Bad Links</span>
+                    </div>
+                    <strong>From:</strong> support@micr0soft-support.com<br>
+                    <strong>Subject:</strong> URGENT: Your account will be suspended in 24hrs!<br><br>
+                    <p>Dear User, Action required immediately! Click <a href="#" style="color: var(--danger);">here</a> to verify.</p>
+                    <small style="color: #888;">Sent: Yesterday 2:47 AM</small>
+                    <div class="analysis hidden">
+                        <strong>❌ PHISHING INDICATORS:</strong><br>
+                        • Typo in domain (micr0soft)<br>
+                        • Urgent threat language<br>
+                        • Generic greeting<br>
+                        • Hover link reveals real URL
+                    </div>
+                </div>
+                <div class="email-card legit" onclick="toggleAnalysis(this)">
+                    <div class="url-badges">
+                        <span class="badge green">Legit Domain</span>
+                        <span class="badge green">No Pressure</span>
+                    </div>
+                    <strong>From:</strong> alerts@netflix.com<br>
+                    <strong>Subject:</strong> Billing update received</strong><br><br>
+                    <p>We've received a billing update. No action needed unless this wasn't you.</p>
+                    <small style="color: #888;">Sent: Today 10:23 AM</small>
+                    <div class="analysis hidden">
+                        <strong>✅ LEGITIMATE TRAITS:</strong><br>
+                        • Exact domain match<br>
+                        • No urgency/scare tactics<br>
+                        • Clear support info<br>
+                        • Links go to real domain
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="section">
+            <h2>🌐 Fake Website Detection</h2>
+            <div class="phishing-grid">
+                <div class="email-card phishing">
+                    <div class="url-badges">
+                        <span class="badge red">paypa1.com</span>
+                        <span class="badge red">HTTPS but bad cert</span>
+                        <span class="badge red">URL shortener</span>
+                    </div>
+                    <h4>❌ Suspicious URLs:</h4>
+                    <ul>
+                        <li>paypa1.com (missing 'l')</li>
+                        <li>supp0rt-amazon.net</li>
+                        <li>bit.ly/verify123 (hides real URL)</li>
+                        <li>g00gle-security.com</li>
+                    </ul>
+                </div>
+                <div class="email-card legit">
+                    <div class="url-badges">
+                        <span class="badge green">paypal.com</span>
+                        <span class="badge green">Valid cert</span>
+                    </div>
+                    <h4>✅ Legitimate URLs:</h4>
+                    <ul>
+                        <li>paypal.com</li>
+                        <li>amazon.com</li>
+                        <li>accounts.google.com</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="tip">
+                <strong>🔍 URL CHECKLIST:</strong> Hover before clicking • Check for misspellings • Look for double-extensions (.com.html) • Verify HTTPS padlock + domain
+            </div>
+        </div>
+        <div class="section">
+            <h2>🧠 Social Engineering Tactics</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin: 25px 0;">
+                <div class="warning">
+                    <h4>⚡ Urgency/Scarcity</h4>
+                    <p>"Act now or lose access!"</p>
+                </div>
+                <div class="warning">
+                    <h4>🎭 Authority</h4>
+                    <p>"IT Department - Reset required"</p>
+                </div>
+                <div class="warning">
+                    <h4>💔 Emotional</h4>
+                    <p>"Help a coworker in trouble"</p>
+                </div>
+                <div class="warning">
+                    <h4>🎁 Rewards</h4>
+                    <p>"You've won $1000!"</p>
+                </div>
+            </div>
+        </div>
+        <div class="section quiz-container">
+            <h2>🧪 Phishing Detection Quiz</h2>
+            <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+            <div class="score-display" id="score">Score: 0/0</div>
+            
+            <div id="quiz-questions">
+            </div>
+            <button onclick="nextQuestion()" id="nextBtn" class="hidden">Next Question</button>
+            <button onclick="restartQuiz()" id="restartBtn" class="hidden">Restart Quiz</button>
+        </div>
+
+        <!-- BEST PRACTICES -->
+        <div class="section">
+            <h2>🛡️ Best Practices & Pentest Defense</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+                <div class="tip">
+                    <h4>📧 Email Rules</h4>
+                    <ul>
+                        <li>Never click links in unsolicited email</li>
+                        <li>Verify sender domain exactly</li>
+                        <li>Call to confirm urgent requests</li>
+                    </ul>
+                </div>
+                <div class="tip">
+                    <h4>🔒 Browser Habits</h4>
+                    <ul>
+                        <li>Hover links before clicking</li>
+                        <li>Use password manager autofill</li>
+                        <li>Enable 2FA everywhere</li>
+                    </ul>
+                </div>
+                <div class="tip">
+                    <h4>🚨 Reporting</h4>
+                    <ul>
+                        <li>Forward phishing to security@company.com</li>
+                        <li>Report to phishing@irs.gov (tax scams)</li>
+                        <li>Use browser "Report Phishing" buttons</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleAnalysis(card) {
+            const analysis = card.querySelector('.analysis');
+            analysis.classList.toggle('hidden');
+        }
+        const quizData = [
+            {
+                question: "Is this email legitimate?",
+                scenario: `
+                <strong>From:</strong> security@go0gle.com<br>
+                <strong>Subject:</strong> Critical Security Alert - Verify Now<br>
+                "Your Gmail account detected unusual activity. Verify immediately or lose access."`,
+                options: ['✅ Legitimate', '❌ Phishing'],
+                correct: 1,
+                explanation: '❌ PHISHING: Domain typo (go0gle), urgent language, generic message'
+            },
+            {
+                question: "What's wrong with this URL?",
+                scenario: 'https://secure-login.paypal-help.com/verify',
+                options: ['Domain mismatch (not paypal.com)', 'HTTPS is fine', 'Looks legitimate', 'URL is too short'],
+                correct: 0,
+                explanation: '❌ PHISH: paypal-help.com ≠ paypal.com. Legit PayPal uses paypal.com only.'
+            },
+            {
+                question: "Legitimate IT request?",
+                scenario: `
+                "Hi team, IT here. Please update your VPN password using this secure link: 
+                <a href="#">https://company-vpn-security.net</a>"`,
+                options: ['Yes, IT uses these links', 'No suspicious domain', 'Legitimate urgency', '✅ Fake domain'],
+                correct: 3,
+                explanation: '❌ PHISH: Real IT uses internal systems. Never external links for passwords.'
+            },
+            {
+                question: "Safe to click?",
+                scenario: `
+                HR Alert: "Payroll update required. Click here: 
+                <a href="#" style="color:red;">bit.ly/pay-update</a>"`,
+                options: ['URL shortener hides phishing', 'HR never sends links', 'No urgency issue', '✅ Both A & B'],
+                correct: 3,
+                explanation: '❌ DOUBLE RED FLAG: Shorteners hide destinations + HR verifies by phone'
+            },
+            {
+                question: "This is legitimate because...",
+                scenario: 'https://accounts.google.com/signin',
+                options: ['Exact Google domain', 'No typos', 'HTTPS padlock', '✅ All of the above'],
+                correct: 3,
+                explanation: '✅ LEGITIMATE: Exact domain match + proper SSL certificate'
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let answered = [];
+
+        function loadQuestion() {
+            if (currentQuestion >= quizData.length) {
+                showResults();
+                return;
+            }
+            
+            const q = quizData[currentQuestion];
+            const container = document.getElementById('quiz-questions');
+            container.innerHTML = `
+                <div class="quiz-question">
+                    <h3>${q.question}</h3>
+                    <div style="background: #1e1e2e; padding: 20px; border-radius: 10px; margin: 20px 0;">${q.scenario}</div>
+                    <div class="quiz-options">
+                        ${q.options.map((opt, i) => 
+                            `<div class="quiz-option" onclick="selectAnswer(${i})">${opt}</div>`
+                        ).join('')}
+                    </div>
+                    <div class="warning hidden" id="explanation">${q.explanation}</div>
+                </div>
+            `;
+            
+            updateProgress();
+            document.getElementById('nextBtn').classList.add('hidden');
+        }
+
+        function selectAnswer(index) {
+            const q = quizData[currentQuestion];
+            const options = document.querySelectorAll('.quiz-option');
+            
+            options.forEach((opt, i) => {
+                opt.style.pointerEvents = 'none';
+                if (i === q.correct) {
+                    opt.classList.add('correct');
+                } else if (i === index && i !== q.correct) {
+                    opt.classList.add('incorrect');
+                }
+            });
+            
+            if (index === q.correct) {
+                score++;
+                document.getElementById('explanation').classList.remove('hidden');
+            } else {
+                setTimeout(() => {
+                    document.getElementById('explanation').classList.remove('hidden');
+                }, 500);
+            }
+            
+            answered[currentQuestion] = true;
+            document.getElementById('nextBtn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            loadQuestion();
+        }
+
+        function updateProgress() {
+            const progress = ((currentQuestion) / quizData.length) * 100;
+            document.getElementById('progress').style.width = progress + '%';
+            document.getElementById('score').textContent = `Score: ${score}/${currentQuestion}`;
+        }
+
+        function showResults() {
+            document.getElementById('quiz-questions').innerHTML = `
+                <div style="text-align: center;">
+                    <h2>🎉 Quiz Complete!</h2>
+                    <div class="score-display" style="font-size: 4em; color: var(--primary);">
+                        ${score}/${quizData.length} (${Math.round((score/quizData.length)*100)}%)
+                    </div>
+                    <p style="font-size: 1.3em; margin: 30px 0;">
+                        ${score === 5 ? '🏆 Expert Level! Ready for pentest scenarios.' : 
+                          score >= 3 ? '👍 Good awareness! Review weak areas.' : 
+                          '📚 Keep training! Focus on URL checking.'}
+                    </p>
+                    <button onclick="restartQuiz()">Restart Quiz</button>
+                </div>
+            `;
+            document.getElementById('nextBtn').classList.add('hidden');
+            document.getElementById('restartBtn').classList.remove('hidden');
+        }
+
+        function restartQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            answered = [];
+            document.getElementById('restartBtn').classList.add('hidden');
+            loadQuestion();
+        }
+
+        // Initialize
+        loadQuestion();
+    </script>
+</body>
+</html>
